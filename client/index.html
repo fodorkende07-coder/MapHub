@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IO Game - MMORPG</title>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #000; user-select: none; }
+        #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+        .ui-element { pointer-events: auto; }
+
+        /* HUD Styles - MMORPG inspired */
+        #hud-top-left { position: absolute; top: 20px; left: 20px; color: white; text-shadow: 2px 2px 3px rgba(0,0,0,0.8); }
+        .bar-container { border: 2px solid #444; background: rgba(0,0,0,0.6); box-shadow: 0 0 10px rgba(0,0,0,0.5); overflow: hidden; }
+
+        .hp-bar-container { width: 250px; height: 26px; margin-top: 5px; border-radius: 3px; border: 2px solid #fff; }
+        #hp-bar { width: 100%; height: 100%; background: linear-gradient(to bottom, #ff4b2b, #ff416c); transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        .mana-bar-container { width: 220px; height: 12px; margin-top: 4px; border-radius: 2px; border: 2px solid #fff; }
+        #mana-bar { width: 100%; height: 100%; background: linear-gradient(to bottom, #2193b0, #6dd5ed); }
+
+        #hud-bottom-center { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; padding: 10px; background: rgba(0,0,0,0.4); border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); }
+        .skill-slot { width: 55px; height: 55px; background: linear-gradient(45deg, #2c3e50, #000000); border: 2px solid #7f8c8d; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 20px; font-weight: bold; position: relative; cursor: pointer; transition: transform 0.1s, border-color 0.2s; }
+        .skill-slot:hover { border-color: #f1c40f; transform: scale(1.05); }
+        .skill-cooldown { position: absolute; bottom: 0; left: 0; width: 100%; background: rgba(0,0,0,0.7); height: 0%; pointer-events: none; transition: height 0.1s; }
+
+        #hud-top-right { position: absolute; top: 20px; right: 20px; }
+        #minimap { width: 160px; height: 160px; background: rgba(0,0,0,0.7); border: 3px solid #34495e; border-radius: 50%; overflow: hidden; position: relative; box-shadow: 0 0 15px rgba(0,0,0,0.5); }
+        #minimap-player { position: absolute; width: 8px; height: 8px; background: #fff; border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 5px #fff; z-index: 10; }
+
+        #hud-bottom-left { position: absolute; bottom: 30px; left: 20px; width: 350px; height: 220px; display: flex; flex-direction: column; }
+        #chat-box { flex-grow: 1; background: rgba(0,0,0,0.4); color: #ecf0f1; padding: 12px; overflow-y: auto; font-size: 15px; border-radius: 8px 8px 0 0; border: 1px solid rgba(255,255,255,0.05); }
+        #chat-input { background: rgba(0,0,0,0.7); border: 1px solid #34495e; color: white; padding: 8px 12px; width: 100%; outline: none; border-radius: 0 0 8px 8px; font-size: 15px; }
+
+        #hud-right { position: absolute; top: 200px; right: 20px; width: 220px; color: white; }
+        .quest-item { background: linear-gradient(to right, rgba(0,0,0,0.7), transparent); padding: 8px 15px; margin-bottom: 8px; border-left: 4px solid #f1c40f; border-radius: 4px; font-size: 14px; }
+
+        /* Overlays */
+        #overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle, rgba(44,62,80,0.9) 0%, rgba(0,0,0,1) 100%); display: flex; align-items: center; justify-content: center; color: white; z-index: 1000; }
+        .setup-panel { background: #1a252f; padding: 50px; border-radius: 15px; border: 2px solid #34495e; text-align: center; box-shadow: 0 0 30px rgba(0,0,0,0.8); }
+        .class-select { display: flex; gap: 15px; margin: 30px 0; }
+        .class-btn { padding: 12px 25px; background: #34495e; border: 2px solid #555; color: white; cursor: pointer; border-radius: 6px; font-weight: bold; transition: all 0.2s; }
+        .class-btn.active { background: #e67e22; border-color: #d35400; box-shadow: 0 0 15px rgba(230,126,34,0.4); }
+        #play-btn { padding: 18px 60px; font-size: 24px; background: #27ae60; color: white; border: none; border-radius: 8px; cursor: pointer; margin-top: 30px; font-weight: bold; text-transform: uppercase; letter-spacing: 2px; }
+        #play-btn:hover { background: #2ecc71; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(39,174,96,0.4); }
+        input[type="text"] { padding: 12px; width: 280px; margin-bottom: 25px; font-size: 18px; border-radius: 6px; border: 1px solid #34495e; background: #2c3e50; color: white; text-align: center; }
+
+        /* Inventory */
+        #inventory-panel { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 420px; background: #2c3e50; border: 3px solid #1a252f; color: white; display: none; padding: 25px; border-radius: 12px; box-shadow: 0 0 40px rgba(0,0,0,0.9); z-index: 100; }
+        .inventory-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 25px; }
+        .inventory-slot { width: 65px; height: 65px; background: rgba(0,0,0,0.5); border: 2px solid #34495e; border-radius: 8px; transition: border-color 0.2s; cursor: pointer; }
+        .inventory-slot:hover { border-color: #7f8c8d; }
+    </style>
+</head>
+<body>
+    <div id="game-container"></div>
+
+    <div id="ui-layer">
+        <!-- Character Creation -->
+        <div id="overlay">
+            <div class="setup-panel ui-element">
+                <h1>HORDES-LIKE RPG</h1>
+                <input type="text" id="player-name" placeholder="Enter Name..." maxlength="12">
+                <div class="class-select">
+                    <button class="class-btn active" data-class="WARRIOR">Warrior</button>
+                    <button class="class-btn" data-class="MAGE">Mage</button>
+                    <button class="class-btn" data-class="ARCHER">Archer</button>
+                    <button class="class-btn" data-class="ASSASSIN">Assassin</button>
+                </div>
+                <button id="play-btn">PLAY</button>
+            </div>
+        </div>
+
+        <!-- HUD -->
+        <div id="hud-top-left">
+            <div id="player-name-display" style="font-weight: bold; font-size: 20px;">Name</div>
+            <div id="player-level">Level 1</div>
+            <div class="hp-bar-container"><div id="hp-bar"></div></div>
+            <div class="mana-bar-container"><div id="mana-bar"></div></div>
+        </div>
+
+        <div id="hud-top-right">
+            <div id="minimap" class="ui-element">
+                <div id="minimap-player"></div>
+            </div>
+        </div>
+
+        <div id="hud-right">
+            <div class="quest-item">Kill 5 Wolves (0/5)</div>
+            <div class="quest-item">Talk to Mayor</div>
+        </div>
+
+        <div id="hud-bottom-left" class="ui-element">
+            <div id="chat-box"></div>
+            <input type="text" id="chat-input" placeholder="Press Enter to chat...">
+        </div>
+
+        <div id="hud-bottom-center">
+            <div class="skill-slot ui-element">1<div class="skill-cooldown" style="height: 0%"></div></div>
+            <div class="skill-slot ui-element">2<div class="skill-cooldown" style="height: 0%"></div></div>
+            <div class="skill-slot ui-element">3<div class="skill-cooldown" style="height: 0%"></div></div>
+            <div class="skill-slot ui-element">4<div class="skill-cooldown" style="height: 0%"></div></div>
+        </div>
+
+        <div id="inventory-panel" class="ui-element">
+            <h2>Inventory</h2>
+            <div class="inventory-grid">
+                <!-- 25 slots -->
+                <script>
+                    for(let i=0; i<25; i++) document.write('<div class="inventory-slot"></div>');
+                </script>
+            </div>
+            <button onclick="document.getElementById('inventory-panel').style.display='none'" style="margin-top: 20px;">Close</button>
+        </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
